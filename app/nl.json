@@ -157,5 +157,18 @@
  "De CB19 meldt een fout bij het inleren.": "De CB19 meldt een fout bij het inleren.",
  "Geen antwoord op de statusaanvraag.": "Geen antwoord op de statusaanvraag.",
  "Automatisch volgen gestopt zonder eindmelding. Controleer het hek en lees de status opnieuw uit.": "Automatisch volgen gestopt zonder eindmelding. Controleer het hek en lees de status opnieuw uit.",
- "Main Menu": "Hoofdmenu"
+ "Main Menu": "Hoofdmenu",
+ "Dubbele poort (OSC)": "Dubbele poort (OSC)",
+ "Loophek (PED)": "Loophek (PED)",
+ "Inleerstatus CB19 (READ LEARN STATUS)": "Inleerstatus CB19 (READ LEARN STATUS)",
+ "Deze systeemstatus bevestigt geen handzender.": "Deze systeemstatus bevestigt geen handzender.",
+ "Geen actieve inleerpoging.": "Geen actieve inleerpoging.",
+ "Verbinding onderbroken. Opnieuw proberen…": "Verbinding onderbroken. Opnieuw proberen…",
+ "Geen verbinding. Controleer de status opnieuw.": "Geen verbinding. Controleer de status opnieuw.",
+ "Start afgebroken door STOP.": "Start afgebroken door STOP.",
+ "Stop verstuurd.": "Stop verstuurd.",
+ "Opdracht ontvangen. Wachten op de startmelding.": "Opdracht ontvangen. Wachten op de startmelding.",
+ "Druk nu op de knop van de handzender.": "Druk nu op de knop van de handzender.",
+ "Inleercyclus afgerond. De CB19 bevestigt niet apart of de knop is opgeslagen.": "Inleercyclus afgerond. De CB19 bevestigt niet apart of de knop is opgeslagen.",
+ "Geen bevestiging van de inleercyclus ontvangen.": "Geen bevestiging van de inleercyclus ontvangen."
 }

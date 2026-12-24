@@ -157,5 +157,18 @@
  "De CB19 meldt een fout bij het inleren.": "The CB19 reports a learning error.",
  "Geen antwoord op de statusaanvraag.": "No response to the status request.",
  "Automatisch volgen gestopt zonder eindmelding. Controleer het hek en lees de status opnieuw uit.": "Monitoring stopped without a final report. Check the gate and read the status again.",
- "Main Menu": "Main menu"
+ "Main Menu": "Main menu",
+ "Dubbele poort (OSC)": "Double gate (OSC)",
+ "Loophek (PED)": "Pedestrian gate (PED)",
+ "Inleerstatus CB19 (READ LEARN STATUS)": "CB19 learning status (READ LEARN STATUS)",
+ "Deze systeemstatus bevestigt geen handzender.": "This status does not confirm remote registration.",
+ "Geen actieve inleerpoging.": "No learning session in progress.",
+ "Verbinding onderbroken. Opnieuw proberen…": "Connection lost. Retrying…",
+ "Geen verbinding. Controleer de status opnieuw.": "Connection lost. Check the status again.",
+ "Start afgebroken door STOP.": "Start cancelled by STOP.",
+ "Stop verstuurd.": "Stop sent.",
+ "Opdracht ontvangen. Wachten op de startmelding.": "Command accepted. Waiting for the start event.",
+ "Druk nu op de knop van de handzender.": "Press the remote button now.",
+ "Inleercyclus afgerond. De CB19 bevestigt niet apart of de knop is opgeslagen.": "Pairing cycle finished. The CB19 does not confirm whether it saved the button.",
+ "Geen bevestiging van de inleercyclus ontvangen.": "No pairing confirmation received."
 }

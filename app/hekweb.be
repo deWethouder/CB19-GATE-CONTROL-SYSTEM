@@ -111,7 +111,7 @@ class HekOverzicht : Driver
       self.next_read = tasmota.millis(5000)
     end
     var result = {"state": self.fresh() ? self.state : nil, "pct":self.pct, "path":self.path,
-                  "token":self.token, "busy":busy, "id":g.device_id, "api":1}
+                  "token":self.token, "busy":busy, "learning":self.learn.phase != nil, "id":g.device_id, "api":1}
     var valid_f9 = p.values != nil && p.stale_after != nil && !tasmota.time_reached(p.stale_after)
     result["f9"] = valid_f9 ? p.values["9"] : nil
     if !valid_f9 && !busy p.request_refresh(g) end
@@ -143,6 +143,10 @@ class HekOverzicht : Driver
     if token != self.token return [403,"Herlaad de pagina."] end
     var cmd = {"ped":"PED OPEN","both":"FULL OPEN","close":"FULL CLOSE","stop":"STOP"}.find(action)
     if cmd == nil return [400,"Onbekende opdracht."] end
+    if cmd == "STOP" && self.learn.phase != nil
+      self.gate.move("STOP",false)
+      return [200,"Stop verstuurd."]
+    end
     if self.busy() return [409,"De controller verwerkt een instelling of inleeropdracht."] end
     if !self.fresh() return [409,"Wachten op de actuele hekstand."] end
     if cmd != "STOP" && self.cooldown != nil && !tasmota.time_reached(self.cooldown)

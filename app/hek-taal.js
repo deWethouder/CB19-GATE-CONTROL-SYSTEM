@@ -11,6 +11,10 @@ window.GateI18n=(()=>{
     const text=raw.trim();
     let value;
     if(Object.hasOwn(active,text))value=active[text];
+    else if(/^(Dubbele poort \(OSC\)|Loophek \(PED\)) – /.test(text)){
+      const [mode,message]=text.split(' – ',2);
+      value=translate(mode)+' – '+translate(message);
+    }
     else if(/^F[1-9A-J] /.test(text)){
       const prefix=text.match(/^F[1-9A-J] (?:[–-] )?/)[0];
       value=prefix+translate(text.slice(prefix.length));

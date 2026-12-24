@@ -10,7 +10,7 @@ class CB19Learn : Driver
 
   def init()
     self.tokens = {}
-    for k : ["ab","hek","lees"] self.tokens[k] = crypto.random(16).tohex() end
+    for k : ["ab","ped","hek","lees"] self.tokens[k] = crypto.random(16).tohex() end
   end
 
   def attach(gate, settings)
@@ -21,6 +21,7 @@ class CB19Learn : Driver
 
   def web_add_handler()
     webserver.on("/inleren", /->self.page(), webserver.HTTP_GET)
+    webserver.on("/inleren-data", /->self.data(), webserver.HTTP_GET)
     webserver.on("/inleren-actie", /->self.submit(), webserver.HTTP_POST)
   end
 
@@ -41,33 +42,49 @@ class CB19Learn : Driver
     webserver.content_send("<p><button>" + button + "</button></p></form>")
   end
 
+  def data()
+    if !webserver.check_privileged_access() return end
+    import json
+    var d = {"busy":self.phase != nil, "active":self.phase != nil || self.read_until != nil, "wait":self.read_until != nil, "note":self.note, "status":self.status_text, "event":self.event_text}
+    webserver.content_open(200,"application/json")
+    webserver.content_send(json.dump(d))
+    webserver.content_close()
+  end
+
+  def field(id,txt)
+    webserver.content_send("<strong id='" + id + "'>" + (txt == nil ? "–" : self.escaped(txt)) + "</strong>")
+  end
+
   def page()
     if !webserver.check_privileged_access() return end
     var k = webserver.arg("k")
     webserver.content_start("CB19 inleren")
     webserver.content_send_style()
     self.gate.language_script()
-    if self.phase == nil && (k == "ab" || k == "hek")
-      if k == "hek"
-        webserver.content_send("<h3>Hek inleren</h3><p>De CB19 beweegt de vleugels om de slag te leren. Houd de doorgang vrij en blijf bij het hek.</p>")
-        self.form(k,"Inleercyclus starten")
-      else
-        webserver.content_send("<h3>AB inleren</h3><p>Leg de handzender klaar. Druk na het starten op de knop die je wilt inleren.</p>")
-        self.form(k,"Handzender inleermodus starten")
-      end
+    if k == "hek" && self.phase == nil
+      webserver.content_send("<h3>Hek inleren</h3><p>De CB19 beweegt de vleugels om de slag te leren. Houd de doorgang vrij en blijf bij het hek.</p>")
+      self.form(k,"Inleercyclus starten")
     end
+    webserver.content_send("<div id='lbuttons'" + (self.phase != nil ? " hidden" : "") + ">")
+    if k != "hek" && self.mode != "hek"
+      webserver.content_send("<h3>AB inleren</h3><p>Leg de handzender klaar. Druk na het starten op de knop die je wilt inleren.</p>")
+      self.form("ab","Dubbele poort (OSC)")
+      self.form("ped","Loophek (PED)")
+    end
+    webserver.content_send("</div>")
     webserver.content_send("<h3>Inleerstatus</h3>")
-    if self.note != nil webserver.content_send("<p role='status'>" + self.note + "</p>") end
-    if self.read_until != nil webserver.content_send("<p>Wachten op antwoord van de CB19.</p>") end
-    if self.status_text != nil
-      webserver.content_send("<p>Laatste antwoord op READ LEARN STATUS<br><strong>" + self.escaped(self.status_text) + "</strong></p>")
-    end
-    if self.event_text != nil
-      webserver.content_send("<p>Laatste inleermelding<br><strong>" + self.escaped(self.event_text) + "</strong></p>")
-    end
+    var active = self.phase != nil || self.read_until != nil
+    webserver.content_send("<p role='status'>")
+    self.field("lnote",self.note)
+    webserver.content_send("</p><p id='lwait' role='status'></p><p>Laatste inleermelding<br>")
+    self.field("lev",self.event_text)
+    webserver.content_send("</p><p>Inleerstatus CB19 (READ LEARN STATUS)<br><small>Deze systeemstatus bevestigt geen handzender.</small><br>")
+    self.field("lst",self.status_text)
+    webserver.content_send("</p><div id='lback'" + (active ? " hidden" : "") + ">")
     self.form("lees","Inleerstatus uitlezen")
-    if self.phase != nil || self.read_until != nil
-      webserver.content_send("<script>setTimeout(()=>location.replace('/inleren'),2500)</script>")
+    webserver.content_send("</div>")
+    if active
+      webserver.content_send("<script>(()=>{ const el=id=>document.getElementById(id); const put=(id,msg)=>{if(window.GateI18n)GateI18n.put(el(id),msg);else el(id).textContent=msg}; let errors=0; async function poll(){  const ac=new AbortController(),timeout=setTimeout(()=>ac.abort(),4000);  try{   const res=await fetch('/inleren-data',{cache:'no-store',signal:ac.signal});   if(!res.ok)throw Error();   const d=await res.json();   put('lnote',d.note||'Geen actieve inleerpoging.');   el('lev').textContent=d.event||'–';   el('lst').textContent=d.status||'–';   put('lwait',d.wait?'Wachten op antwoord van de CB19.':'');   errors=0;   el('lbuttons').hidden=d.busy!==false; if(!d.active){el('lback').hidden=false;return}  }catch(e){   errors++;   put('lwait',errors<4?'Verbinding onderbroken. Opnieuw proberen…':'Geen verbinding. Controleer de status opnieuw.');   if(errors>=4){el('lback').hidden=false;return}  }finally{clearTimeout(timeout)}  setTimeout(poll,errors?3000:1500); } setTimeout(poll,1000); })();</script>")
     end
     webserver.content_button(webserver.BUTTON_MAIN)
     webserver.content_stop()
@@ -101,12 +118,14 @@ class CB19Learn : Driver
   end
 
   def request(k, clear)
-    if k != "ab" && k != "hek" return "Onbekende opdracht." end
+    if k != "ab" && k != "ped" && k != "hek" return "Onbekende opdracht." end
     if k == "hek" && !clear return "Bevestig eerst dat de bewegingsruimte vrij is." end
     if self.phase != nil return "Er loopt al een inleeraanvraag." end
     if self.settings.phase != nil || self.gate.f9_ticks != 0 return "Wacht tot de instelling is opgeslagen." end
     if self.gate.readStatus return "Wacht op stilstand van het hek." end
     self.mode = k
+    self.status_text = nil
+    self.event_text = nil
     self.phase = "stand"
     self.progress = false
     self.deadline = tasmota.millis(4500)
@@ -116,6 +135,7 @@ class CB19Learn : Driver
   end
 
   def read_status()
+    if self.phase == "stand" return end
     if self.next_poll != nil && !tasmota.time_reached(self.next_poll) return end
     self.next_poll = tasmota.millis(3000)
     if self.read_until == nil self.read_until = tasmota.millis(6500) end
@@ -127,6 +147,10 @@ class CB19Learn : Driver
     self.phase = nil
     self.mode = nil
     self.deadline = nil
+  end
+
+  def label()
+    return self.mode == "ped" ? "Loophek (PED) – " : "Dubbele poort (OSC) – "
   end
 
   def activate(k)
@@ -156,11 +180,12 @@ class CB19Learn : Driver
       var k = self.mode
       self.activate(k)
       self.note = "Startopdracht verzonden. Wachten op de CB19."
-      self.gate.send(k == "hek" ? "AUTO LEARN" : "REMOTE LEARN")
-    elif msg == "ACK REMOTE LEARN" || msg == "ACK AUTO LEARN"
-      var k = msg == "ACK AUTO LEARN" ? "hek" : "ab"
-      if self.phase != "volgen" || self.mode != k self.activate(k) end
-      self.note = k == "hek" ? "De CB19 heeft de opdracht voor het hek geaccepteerd." : "De CB19 heeft de inleermodus voor de handzender geaccepteerd."
+      self.gate.send(k == "hek" ? "AUTO LEARN" : (k == "ped" ? "PED LEARN" : "REMOTE LEARN"))
+    elif msg == "ACK REMOTE LEARN" || msg == "ACK PED LEARN" || msg == "ACK AUTO LEARN"
+      var k = msg == "ACK AUTO LEARN" ? "hek" : (msg == "ACK PED LEARN" ? "ped" : "ab")
+      if self.phase == nil self.activate(k) end
+      if self.phase != "volgen" || self.mode != k || self.progress return end
+      self.note = k == "hek" ? "De CB19 heeft de opdracht voor het hek geaccepteerd." : self.label() + "Opdracht ontvangen. Wachten op de startmelding."
     elif string.startswith(msg,"ACK LEARN STATUS:") || string.startswith(msg,"ACK READ LEARN STATUS:")
       var txt = string.split(msg,";")[0]
       txt = txt[string.find(txt,":")+1..-1]
@@ -183,13 +208,19 @@ class CB19Learn : Driver
       if string.find(ev,"Learn") < 0 return end
       self.event_text = ev
       if self.phase != "volgen" return end
-      if ev == "LearnStart"
+      if ev == "LearnStart" || ev == "PedLearnStart" || ev == "RemoteLearnStart" || ev == "CycleLearnStart"
+        if (ev == "PedLearnStart") != (self.mode == "ped") return end
         self.progress = true
-        self.note = self.mode == "ab" ? "Inleren gestart. Druk op de knop van de handzender." : "De CB19 is met het inleren begonnen."
+        self.note = self.mode != "hek" ? self.label() + "Druk nu op de knop van de handzender." : "De CB19 is met het inleren begonnen."
       elif ev == "LearnComplete"
-        self.finish("De CB19 meldt dat het inleren is afgerond (LearnComplete).")
+        if self.mode != "hek"
+          if !self.progress return end
+          self.finish(self.label() + "Inleercyclus afgerond. De CB19 bevestigt niet apart of de knop is opgeslagen.")
+        else
+          self.finish("De CB19 meldt dat het inleren is afgerond (LearnComplete).")
+        end
         self.read_status()
-      elif ev == "LearnFail" || ev == "LearnFailed" || ev == "LearnError"
+      elif ev == "LearnFail" || ev == "LearnFailed" || ev == "LearnError" || ev == "PedLearnFail" || ev == "PedLearnFailed" || ev == "PedLearnError"
         self.finish("De CB19 meldt een fout bij het inleren.")
       end
     end
@@ -204,6 +235,8 @@ class CB19Learn : Driver
     if tasmota.time_reached(self.deadline)
       if self.phase == "stand"
         self.finish("Geen tijdige standmelding. De aanvraag is vervallen.")
+      elif self.mode != "hek"
+        self.finish(self.label() + "Geen bevestiging van de inleercyclus ontvangen.")
       else
         self.finish("Automatisch volgen gestopt zonder eindmelding. Controleer het hek en lees de status opnieuw uit.")
       end
@@ -478,6 +511,7 @@ class CB19Panel : Driver
   end
 
   def request_refresh(driver)
+    if cb19_learn.phase != nil return end
     # Reuse bounded settings reads while this screen is open and the gate is idle.
     if (self.next_read == nil || tasmota.time_reached(self.next_read)) && !driver.readStatus && driver.f9_ticks == 0 && driver.refresh_ticks == 0
       driver.refresh_ticks = 12
@@ -596,7 +630,17 @@ class HekDriver : Driver
     self.refresh_ticks = 0
   end
 
+  def allowed(command)
+    if cb19_learn.phase == nil || command == "STOP" return true end
+    if command == "READ STATUS" return cb19_learn.phase == "stand" || self.readStatus end
+    if cb19_learn.phase != "volgen" return false end
+    if command == "READ LEARN STATUS" return true end
+    if cb19_learn.mode == "hek" return command == "AUTO LEARN" end
+    return command == (cb19_learn.mode == "ped" ? "PED LEARN" : "REMOTE LEARN")
+  end
+
   def send(command)
+    if !self.allowed(command) return end
     if string.find(command, ";src=") < 0
       command += ";src=P0004A83"
     end
@@ -650,6 +694,9 @@ class HekDriver : Driver
   end
 
   def refresh()
+    if cb19_learn.phase != nil
+      return
+    end
     self.sent = {}
     self.poll()
     self.send("READ STATUS")
@@ -658,6 +705,10 @@ class HekDriver : Driver
   end
 
   def move(command, ped)
+    if cb19_learn.phase != nil
+      if command != "STOP" return end
+      if cb19_learn.phase == "stand" cb19_learn.finish("Start afgebroken door STOP.") end
+    end
     self.poll_ticks = 60
     self.readStatus = true
     self.settle = 3
@@ -702,6 +753,7 @@ class HekDriver : Driver
   end
 
   def set_auto_close(enable)
+    if cb19_learn.phase != nil return end
     if type(enable) != "bool" return end
     if cb19_panel.phase != nil
       cb19_panel.queued_auto = enable
@@ -936,7 +988,7 @@ class HekDriver : Driver
     end
     if self.ser.available() self.processMSG(self.ser.read()) end
     var read_functions = false
-    if self.refresh_ticks > 0
+    if self.refresh_ticks > 0 && cb19_learn.phase == nil
       self.refresh_ticks -= 1
       # Read again if a position reply or a reconnect coincided with the first request.
       read_functions = self.f9_ticks == 0 && (self.refresh_ticks == 11 || self.refresh_ticks == 7 || self.refresh_ticks == 3)

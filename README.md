@@ -4,7 +4,7 @@
 
 [gate.be](gate.be) connects a TMT CB19 gate controller to Home Assistant over local HTTP and to Homebridge over MQTT. The ESP32 reads the gate position over serial, displays all 19 controller settings and provides controls for pairing a remote and learning gate travel. The TMT CHOW cloud service is optional.
 
-This driver has been used with Tasmota32 14.4.1 and a CB19 reporting `P190,PS17062E,V0.3` through `READ DEVINFO`. The gate dashboard, controller settings and learning forms are available in Dutch, English and German. The hardware photos and serial captures are included [below](#hardware-and-protocol-notes).
+This driver has been used with Tasmota32 14.4.1 and 16.1.0 and a CB19 reporting `P190,PS17062E,V0.3` through `READ DEVINFO`. The gate dashboard, controller settings and learning forms are available in Dutch, English and German. The hardware photos and serial captures are included [below](#hardware-and-protocol-notes).
 
 For Apple Home, follow the [Homebridge installation and upgrade guide](#mqtt-and-homebridge).
 
@@ -75,11 +75,17 @@ For filesystem and startup details, see the [Tasmota Berry documentation](https:
 | Home-screen button | What it does |
 | --- | --- |
 | **CB19-instellingen wijzigen** | Opens the settings editor at `/cb19`. Select one of F1–F9 or FA–FJ, choose a value and press **Wijziging opslaan**. The ESP checks for standstill, reads the full settings frame, changes one field and reads the result back. |
-| **AB inleren** | Opens the hand-transmitter form. Press **Handzender inleermodus starten**, then press the button on the remote. The page displays the controller’s `LearnStart` and `LearnComplete` events when received. |
+| **AB inleren** | Select **Double gate (OSC)** for both leaves or **Pedestrian gate (PED)** for one leaf. Wait for the prompt, then press the desired remote button. |
 | **Hek inleren** | Opens the gate travel-learning form. The cycle **moves the gate leaves**. Stand by the gate, check that the travel area is clear, tick the confirmation and press **Inleercyclus starten**. The ESP requests a fresh gate position before sending `AUTO LEARN`. |
 | **Inleerstatus** | Opens `/inleren`. Press **Inleerstatus uitlezen** to request `READ LEARN STATUS` at any time. During learning, the ESP polls approximately every three seconds and displays both the latest status reply and the latest learning event. |
 
-The two start buttons use separate commands, `REMOTE LEARN` for a transmitter and `AUTO LEARN` for gate travel. For example, `ACK LEARN STATUS:SYSTEM LEARN COMPLETE` describes the **gate travel** result. Look for **LearnComplete** after starting transmitter pairing to see its completion event. Automatic monitoring runs for up to one minute for a transmitter or five minutes for gate travel. If monitoring times out, check the gate and request its status again.
+OSC sends `REMOTE LEARN`. PED sends `PED LEARN`. The ESP checks for standstill first. After `LearnStart`, `CycleLearnStart` or `PedLearnStart`, press the remote button. Both choices reappear after `LearnComplete`. This ends the cycle. Test the remote separately with the gate in sight and the travel area clear to verify registration.
+
+While learning, the browser reads `/inleren-data` every 1.5 seconds without reloading the page. The controller can report `SYSTEM LEARN COMPLETE` for gate travel even during remote pairing. The page displays that reply separately. Monitoring times out after one minute for remotes and five minutes for travel.
+
+The ESP ignores new motion commands and settings changes during learning. It pauses routine position and configuration reads while stationary. STOP remains available through the gate dashboard and MQTT, and the ESP continues tracking movement. Blocked commands are discarded.
+
+On Tasmota32 16.1.0, check `Sleep` if LoadAvg approaches 999 at idle. We tested dynamic `Sleep 50` with `SetOption127 1` to keep Wi-Fi awake. The app leaves these device settings unchanged.
 
 ### Controller settings
 

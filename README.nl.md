@@ -6,13 +6,23 @@ Met [gate.be](gate.be) bedien je een TMT CB19 lokaal via Home Assistant (HTTP) o
 
 ## Installatie op de ESP32
 
-Gebruik dezelfde release voor de ESP-app en de Home Assistant-integratie (v1.1.0 of hoger). De driver is getest met Tasmota32 14.4.1 en een CB19 die bij **READ DEVINFO** de identificatie `P190,PS17062E,V0.3` geeft.
+Gebruik dezelfde release voor de ESP-app en de Home Assistant-integratie (v1.1.0 of hoger). De driver is getest met Tasmota32 14.4.1 en 16.1.0 en een CB19 die bij **READ DEVINFO** de identificatie `P190,PS17062E,V0.3` geeft.
 
 1. Controleer of Tasmota32 Berry, bestandssysteem, webserver en MQTT ondersteunt. Controleer de seriële aansluiting en spanningsniveaus van je eigen bord. De driver gebruikt GPIO17 voor RX en GPIO16 voor TX, op 9600 baud, 8N1.
 2. [Download CB19-Gate.tapp](https://github.com/deWethouder/CB19-GATE-CONTROL-SYSTEM/releases/latest/download/CB19-Gate.tapp). Upload het bestand zonder uitpakken via **Tools → Manage File system** naar de hoofdmap. Gebruik één actieve CB19-app. Lees bij een bestaande installatie eerst [upgraden en terugzetten](README.md#upgrade-or-roll-back).
 3. Herstart de ESP terwijl het hek stilstaat en je er zicht op hebt. Open **Hekoverzicht** of `/hek`. Controleer de positie en **READ DEVINFO**. Je browser onthoudt de taalkeuze.
 
-**Let op bij inleren.** De cyclus beweegt de hekvleugels. Blijf bij het hek en controleer vooraf of de volledige bewegingsruimte vrij is.
+## Handzender inleren
+
+Kies **AB inleren** en vervolgens **Dubbele poort (OSC)** of **Loophek (PED)**. Wacht op de startmelding en druk dan op de gewenste knop van de handzender. Na `LearnComplete` verschijnen beide keuzes automatisch weer. Test de werking apart met zicht op het hek en een vrije doorgang.
+
+De pagina leest elke anderhalve seconde de voortgang via JSON. De ESP vraagt ongeveer elke drie seconden `READ LEARN STATUS` op. De systeemmelding `SYSTEM LEARN COMPLETE` kan al verschijnen terwijl de handzender nog wordt ingeleerd. Ze bevestigt alleen de status van de slag van het hek.
+
+Tijdens het inleren pauzeert de ESP bij stilstand de gewone statusvragen en het uitlezen van instellingen. Hij negeert nieuwe bewegingsopdrachten en wijzigingen van instellingen. STOP blijft via het hekdashboard en MQTT beschikbaar. De ESP blijft beweging volgen.
+
+**Hek inleren** start de aparte procedure voor de slag van het hek. Hierbij bewegen de vleugels. Blijf bij het hek en controleer vooraf of de volledige bewegingsruimte vrij is.
+
+Bij een LoadAvg rond 999 in rust kun je de instelling `Sleep` controleren. Op Tasmota32 16.1.0 is getest met `Sleep 50` en `SetOption127 1` om wifi wakker te houden. De app verandert deze instellingen niet.
 
 ![Hekoverzicht met beide vleugels gesloten](https://github.com/user-attachments/assets/a86f3b26-dbe5-4024-803b-12b7cf3dac7e)
 

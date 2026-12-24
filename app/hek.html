@@ -81,8 +81,8 @@ header{flex-wrap:wrap}.langtools{display:flex;align-items:center;gap:12px;flex-w
 const {say,put}=GateI18n;
 const el=id=>document.getElementById(id);
 const labels={'FULL CLOSED':'closed','PED CLOSED':'closed','FULL OPENED':'open','PED OPENED':'pedOpen','PED OPENING':'pedOpening','PED CLOSING':'pedClosing','FULL OPENING':'opening','FULL CLOSING':'closing','DUAL STOPPED':'stopped','SINGLE STOPPED':'pedStopped'};
-let token='',ready=false,sending=false,reading=false,timer,nextInfo=0;
-function lock(){for(const b of el('keys').querySelectorAll('.actions button'))b.disabled=!ready||sending;paintF9()}
+let token='',learning=false,ready=false,sending=false,reading=false,timer,nextInfo=0;
+function lock(){for(const b of el('keys').querySelectorAll('.actions button'))b.disabled=sending||(!ready&&!(learning&&b.value==="stop"));paintF9()}
 const toggle=el('f9toggle'), delaySelect=el('f9time'), f9note=el('f9note');
 let actualF9=null, lastDelay='7', pendingF9=null, moving=false;
 try{const v=localStorage.getItem('cb19-f9-delay');if(/^[1-8]$/.test(v))lastDelay=v}catch{}
@@ -152,7 +152,7 @@ function draw(d){
     swing('left',large,-1);
     swing('right',ped,1);
   }
-  token=d.token||'';ready=ok&&!!token&&!d.busy;lock();
+  token=d.token||'';learning=!!token&&!!d.learning;ready=ok&&!!token&&!d.busy;lock();
 }
 function details(d){
   if(!d.rows)return;
@@ -194,7 +194,7 @@ async function poll(){
   finally{reading=false;if(!document.hidden)timer=setTimeout(poll,delay)}
 }
 el('keys').onclick=async e=>{
-  const b=e.target.closest('.actions button');if(!b||!ready||sending)return;
+  const b=e.target.closest('.actions button');if(!b||b.disabled||sending)return;
   sending=true;lock();say(el('feedback'),'sending');
   try{
     await request('/hek-actie',{method:'POST',body:new URLSearchParams({actie:b.value,token})});
@@ -202,6 +202,6 @@ el('keys').onclick=async e=>{
   }catch(err){reportError(el('feedback'),err,'gateTimeout')}
   finally{sending=false;lock();poll()}
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden){ready=false;lock()}else{nextInfo=0}poll()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){learning=false;ready=false;lock()}else{nextInfo=0}poll()});
 GateI18n.ready.then(poll);
 </script></html>
