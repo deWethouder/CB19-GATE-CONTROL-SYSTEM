@@ -12,6 +12,8 @@ Gebruik dezelfde release voor de ESP-app en de Home Assistant-integratie (v1.1.0
 2. [Download CB19-Gate.tapp](https://github.com/deWethouder/CB19-GATE-CONTROL-SYSTEM/releases/latest/download/CB19-Gate.tapp). Upload het bestand zonder uitpakken via **Tools → Manage File system** naar de hoofdmap. Gebruik één actieve CB19-app. Lees bij een bestaande installatie eerst [upgraden en terugzetten](README.md#upgrade-or-roll-back).
 3. Herstart de ESP terwijl het hek stilstaat en je er zicht op hebt. Open **Hekoverzicht** of `/hek`. Controleer de positie en **READ DEVINFO**. Je browser onthoudt de taalkeuze.
 
+Vanaf v1.2.1 pakt de browser de Engelse en Duitse vertalingen uit met `DecompressionStream`. Nederlands blijft beschikbaar op oudere browsers. Vernieuw na een update alle geopende tabbladen van het hek.
+
 ## Handzender inleren
 
 Kies **AB inleren** en vervolgens **Dubbele poort (OSC)** of **Loophek (PED)**. Wacht op de startmelding en druk dan op de gewenste knop van de handzender. Na `LearnComplete` verschijnen beide keuzes automatisch weer. Test de werking apart met zicht op het hek en een vrije doorgang.

@@ -1,0 +1,7 @@
+{
+  "name": "cb19-tapp-build",
+  "private": true,
+  "devDependencies": {
+    "terser": "5.19.2"
+  }
+}

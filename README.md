@@ -54,7 +54,9 @@ The app contains the driver, dashboard and language files. The two-leaf diagram 
 
 ### Change translations or publish a release
 
-Edit [nl.json](app/nl.json), [en.json](app/en.json) or [de.json](app/de.json) and keep the keys consistent. Run `python3 app/build.py` from the repository to build `dist/CB19-Gate.tapp`. Maintainers can publish the build from **Actions → Publish Tasmota application → Run workflow** on `main` by entering a new version such as `v1.1.0`. The release attaches the package built from that commit.
+Edit [nl.json](app/nl.json), [en.json](app/en.json) or [de.json](app/de.json) and keep the keys consistent. With Node.js 18+ and Python 3 installed, run `npm ci --prefix app --ignore-scripts` followed by `python3 app/build.py` from the repository to build `dist/CB19-Gate.tapp`. Run `node tests/learning.js` and `node tests/package.js` to check the interface and translations. The archive uses ZIP STORE. Modern browsers unpack compressed translations with `DecompressionStream`. Older browsers can use Dutch. Reload open tabs after updating.
+
+Maintainers can publish the build from **Actions → Publish Tasmota application → Run workflow** on `main` by entering a new version such as `v1.1.0`. The release attaches the package built from that commit.
 
 ## Standalone driver installation
 

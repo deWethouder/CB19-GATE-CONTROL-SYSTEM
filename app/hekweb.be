@@ -71,10 +71,14 @@ class HekOverzicht : Driver
     if !path.exists(file) self.reply(404,"text/plain","404") return end
     var f = open(file,"r")
     webserver.content_open(200,mime)
-    var part = f.read(768)
-    while size(part) > 0
+    # Match the allocation to the bytes read, including the last chunk.
+    # An oversized read at EOF can inflate Berry heap accounting.
+    var remaining = f.size()
+    while remaining > 0
+      var part = f.read(remaining > 768 ? 768 : remaining)
+      if size(part) == 0 break end
       webserver.content_send(part)
-      part = f.read(768)
+      remaining -= size(part)
     end
     f.close()
     webserver.content_close()

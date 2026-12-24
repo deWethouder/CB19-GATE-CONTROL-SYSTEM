@@ -61,8 +61,13 @@ window.GateI18n=(()=>{
     try{
       const res=await fetch('/hek?bestand='+code+'.json',{signal:abort.signal,mode:'same-origin'});
       if(!res.ok)throw Error('language');
-      const data=await res.json();
-      if(!data||typeof data!=='object'||!['Toegangshek','Taal','Hek gesloten','Automatisch sluiten'].every(k=>typeof data[k]==='string')||!Object.values(data).every(v=>typeof v==='string'))throw Error('language');
+      // Source catalogs are objects. Compact translations may be zlib + Base64.
+      let data=await res.json();
+      if(typeof data==='string'){
+        const packed=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+        data=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate'))).json();
+      }
+      if(!data||typeof data!=='object'||Array.isArray(data)||!Object.values(data).every(v=>typeof v==='string'))throw Error('language');
       files.set(code,data);return data;
     }finally{clearTimeout(timer)}
   }
